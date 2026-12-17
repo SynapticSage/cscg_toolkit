@@ -43,9 +43,9 @@ from datasets import get_mnist
 
 def train_one_epoch(model, loader, optimizer, criterion, device,
                     chmm_weight=0.1, max_batches=None):
-    """Train one epoch. Returns (loss, accuracy)."""
+    """Train one epoch. Returns (loss, accuracy, batches skipped for a non-finite loss)."""
     model.train()
-    total_loss, correct, total, n_steps = 0.0, 0, 0, 0
+    total_loss, correct, total, n_steps, n_skipped = 0.0, 0, 0, 0, 0
 
     for batch_idx, (data, target) in enumerate(loader):
         if max_batches is not None and batch_idx >= max_batches:
@@ -66,6 +66,7 @@ def train_one_epoch(model, loader, optimizer, criterion, device,
             loss = criterion(logits, target)
 
         if torch.isnan(loss) or torch.isinf(loss):
+            n_skipped += 1
             continue
 
         loss.backward()
@@ -78,7 +79,7 @@ def train_one_epoch(model, loader, optimizer, criterion, device,
         correct += pred.eq(target).sum().item()
         total += target.size(0)
 
-    return total_loss / max(n_steps, 1), 100.0 * correct / max(total, 1)
+    return total_loss / max(n_steps, 1), 100.0 * correct / max(total, 1), n_skipped
 
 
 @torch.no_grad()
@@ -108,14 +109,17 @@ def evaluate(model, loader, criterion, device):
 
 
 def run_experiment(name, model, train_loader, test_loader, device, epochs,
-                   lr=1e-3, max_train_batches=None):
-    """Train a model and return results dict."""
+                   lr=1e-3, max_train_batches=None, chmm_lr=None):
+    """Train a model and return results dict. chmm_lr overrides lr for the CHMM's parameters."""
     print(f"\n{'='*60}")
     print(f"  {name}")
     print(f"  Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(f"{'='*60}")
 
-    optimizer = optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
+    chmm_params = [p for n, p in model.named_parameters() if n.startswith("chmm.")]
+    other_params = [p for n, p in model.named_parameters() if not n.startswith("chmm.")]
+    optimizer = optim.Adam([{"params": other_params}, {"params": chmm_params, "lr": chmm_lr or lr}],
+                           lr=lr, weight_decay=1e-4)
     criterion = nn.CrossEntropyLoss()
 
     best_acc = 0.0
@@ -124,7 +128,7 @@ def run_experiment(name, model, train_loader, test_loader, device, epochs,
 
     for epoch in range(1, epochs + 1):
         ep_t0 = time.time()
-        train_loss, train_acc = train_one_epoch(
+        train_loss, train_acc, n_skipped = train_one_epoch(
             model, train_loader, optimizer, criterion, device,
             max_batches=max_train_batches,
         )
@@ -139,6 +143,7 @@ def run_experiment(name, model, train_loader, test_loader, device, epochs,
             "test_loss": round(test_loss, 4),
             "test_acc": round(test_acc, 2),
             "time_s": round(ep_time, 1),
+            "skipped_batches": n_skipped,
         })
 
         print(
@@ -146,6 +151,8 @@ def run_experiment(name, model, train_loader, test_loader, device, epochs,
             f"train {train_acc:5.2f}%  test {test_acc:5.2f}%  "
             f"loss {train_loss:.4f}  [{ep_time:.0f}s]"
         )
+        if n_skipped:
+            print(f"  WARNING: skipped {n_skipped} batches with a non-finite loss", flush=True)
 
     total_time = time.time() - t0
 

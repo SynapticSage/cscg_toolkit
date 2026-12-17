@@ -1,0 +1,93 @@
+{
+  "args": {
+    "seeds": 3,
+    "updates": 800,
+    "clones": 20,
+    "length": 20000,
+    "chunk": 32,
+    "batch": 64,
+    "lrs": [
+      0.03,
+      0.1,
+      0.3
+    ]
+  },
+  "lr_sweep": {
+    "softmax": {
+      "nll_by_lr": {
+        "0.03": 0.0619,
+        "0.1": 0.0399,
+        "0.3": 0.0154
+      },
+      "chosen_lr": 0.3
+    },
+    "sqrt": {
+      "nll_by_lr": {
+        "0.03": 0.0141,
+        "0.1": 0.001,
+        "0.3": 0.0011
+      },
+      "chosen_lr": 0.1
+    }
+  },
+  "runs": {
+    "softmax": [
+      {
+        "nll_bits": 0.019734632223844528,
+        "recovered": 0.9870689655172413,
+        "exact": false,
+        "miss_unlabeled_successor": 0.0,
+        "miss_wrong_cell": 0.01293103448275862,
+        "successor_mass_on_true_cell": 0.9797578454017639,
+        "active_clones": 58
+      },
+      {
+        "nll_bits": 0.020679503679275513,
+        "recovered": 0.9912280701754386,
+        "exact": false,
+        "miss_unlabeled_successor": 0.0,
+        "miss_wrong_cell": 0.008771929824561403,
+        "successor_mass_on_true_cell": 0.9850708842277527,
+        "active_clones": 57
+      },
+      {
+        "nll_bits": 0.01554290670901537,
+        "recovered": 0.9952830188679245,
+        "exact": false,
+        "miss_unlabeled_successor": 0.0,
+        "miss_wrong_cell": 0.0047169811320754715,
+        "successor_mass_on_true_cell": 0.989639163017273,
+        "active_clones": 53
+      }
+    ],
+    "sqrt": [
+      {
+        "nll_bits": 0.0010644036810845137,
+        "recovered": 1.0,
+        "exact": true,
+        "miss_unlabeled_successor": 0.0,
+        "miss_wrong_cell": 0.0,
+        "successor_mass_on_true_cell": 0.962613582611084,
+        "active_clones": 56
+      },
+      {
+        "nll_bits": 0.0012623656075447798,
+        "recovered": 1.0,
+        "exact": true,
+        "miss_unlabeled_successor": 0.0,
+        "miss_wrong_cell": 0.0,
+        "successor_mass_on_true_cell": 0.9463761448860168,
+        "active_clones": 53
+      },
+      {
+        "nll_bits": 0.0010643816785886884,
+        "recovered": 0.9953703703703703,
+        "exact": false,
+        "miss_unlabeled_successor": 0.004629629629629629,
+        "miss_wrong_cell": 0.0,
+        "successor_mass_on_true_cell": 0.9549923539161682,
+        "active_clones": 54
+      }
+    ]
+  }
+}

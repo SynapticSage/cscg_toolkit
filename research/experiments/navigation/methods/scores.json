@@ -1,0 +1,121 @@
+{
+  "matched": {
+    "em": [
+      {
+        "recovered": 0.9732142857142857,
+        "recovered_usage_weighted": 0.9719943988797759,
+        "one_clone_per_cell": 0.6875,
+        "label_purity": 0.9792,
+        "active_clones": 56,
+        "heldout_nll_bits": 0.035304537857401806,
+        "train_seconds": 1083.118381023407
+      },
+      {
+        "recovered": 0.9363636363636364,
+        "recovered_usage_weighted": 0.9119823964792959,
+        "one_clone_per_cell": 0.625,
+        "label_purity": 0.9508,
+        "active_clones": 55,
+        "heldout_nll_bits": 0.08139692051295361,
+        "train_seconds": 1080.6744470596313
+      },
+      {
+        "recovered": 1.0,
+        "recovered_usage_weighted": 1.0,
+        "one_clone_per_cell": 0.75,
+        "label_purity": 1.0,
+        "active_clones": 61,
+        "heldout_nll_bits": 0.004226140839026072,
+        "train_seconds": 1088.930083990097
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.9870689655172413,
+        "recovered_usage_weighted": 0.9803960792158432,
+        "one_clone_per_cell": 0.6666666666666666,
+        "label_purity": 0.9808,
+        "active_clones": 58,
+        "heldout_nll_bits": 0.019734623885476366,
+        "train_seconds": 629.5889029502869
+      },
+      {
+        "recovered": 0.9912280701754386,
+        "recovered_usage_weighted": 0.9905981196239247,
+        "one_clone_per_cell": 0.75,
+        "label_purity": 0.9866,
+        "active_clones": 57,
+        "heldout_nll_bits": 0.02067949875083356,
+        "train_seconds": 616.1661720275879
+      },
+      {
+        "recovered": 0.9952830188679245,
+        "recovered_usage_weighted": 0.995999199839968,
+        "one_clone_per_cell": 0.7708333333333334,
+        "label_purity": 0.9954,
+        "active_clones": 53,
+        "heldout_nll_bits": 0.015542896912411376,
+        "train_seconds": 1152.7729542255402
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 1.0,
+        "recovered_usage_weighted": 1.0,
+        "one_clone_per_cell": 0.8333333333333334,
+        "label_purity": 1.0,
+        "active_clones": 56,
+        "heldout_nll_bits": 0.0010644063094092757,
+        "train_seconds": 1156.0431640148163
+      },
+      {
+        "recovered": 1.0,
+        "recovered_usage_weighted": 1.0,
+        "one_clone_per_cell": 0.8958333333333334,
+        "label_purity": 1.0,
+        "active_clones": 53,
+        "heldout_nll_bits": 0.001262365182478299,
+        "train_seconds": 46.81813311576843
+      },
+      {
+        "recovered": 0.9953703703703703,
+        "recovered_usage_weighted": 1.0,
+        "one_clone_per_cell": 0.875,
+        "label_purity": 1.0,
+        "active_clones": 54,
+        "heldout_nll_bits": 0.0010643807755664147,
+        "train_seconds": 46.595097064971924
+      }
+    ]
+  },
+  "readme_baseline": {
+    "em_old_decoder_one_clone_per_cell": 0.16666666666666666,
+    "em": {
+      "recovered": 1.0,
+      "recovered_usage_weighted": 1.0,
+      "one_clone_per_cell": 1.0,
+      "label_purity": 1.0,
+      "active_clones": 48,
+      "heldout_nll_bits": 0.01719199526475978,
+      "train_seconds": 2036.8879888057709
+    },
+    "softmax": {
+      "recovered": 0.9814814814814815,
+      "recovered_usage_weighted": 1.0,
+      "one_clone_per_cell": 0.25,
+      "label_purity": 1.0,
+      "active_clones": 108,
+      "heldout_nll_bits": 0.0031929101209301303,
+      "train_seconds": 381.89191198349
+    },
+    "sqrt": {
+      "recovered": 0.9958100558659218,
+      "recovered_usage_weighted": 1.0,
+      "one_clone_per_cell": 0.0,
+      "label_purity": 1.0,
+      "active_clones": 179,
+      "heldout_nll_bits": 0.0012458884539102621,
+      "train_seconds": 383.53057312965393
+    }
+  }
+}

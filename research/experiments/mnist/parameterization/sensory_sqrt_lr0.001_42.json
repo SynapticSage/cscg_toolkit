@@ -1,0 +1,37 @@
+{
+  "name": "sensory_sqrt_lr0.001_42",
+  "best_test_acc": 78.97,
+  "final_test_acc": 78.97,
+  "final_train_acc": 69.96,
+  "params": 37244,
+  "total_time_s": 307.7,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 10.558,
+      "train_acc": 20.64,
+      "test_loss": 1.6831,
+      "test_acc": 46.03,
+      "time_s": 92.7,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 8.5075,
+      "train_acc": 55.45,
+      "test_loss": 0.9206,
+      "test_acc": 73.29,
+      "time_s": 113.5,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 7.8975,
+      "train_acc": 69.96,
+      "test_loss": 0.7098,
+      "test_acc": 78.97,
+      "time_s": 101.5,
+      "skipped_batches": 0
+    }
+  ]
+}

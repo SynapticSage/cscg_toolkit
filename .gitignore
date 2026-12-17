@@ -64,3 +64,13 @@ research/results/logs/mnist
 research/experiments/results/logs/mnist/chmm_spatial
 .twin.local-archer.json
 research/experiments/mnist/grid/data/MNIST/raw
+
+# MLflow tracking store (research/tracking.py)
+/mlflow.db*
+/mlruns/
+
+# Trained models and per-run arrays (scores, GIFs and scripts are tracked)
+research/experiments/mnist_fovea/results/*.npz
+research/experiments/aliasing_tasks/results/*.npz
+research/experiments/navigation/methods/*.np[yz]
+research/experiments/mnist_fovea/results/*.pt

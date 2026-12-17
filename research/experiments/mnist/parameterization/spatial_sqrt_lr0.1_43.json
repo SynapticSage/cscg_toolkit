@@ -1,0 +1,37 @@
+{
+  "name": "spatial_sqrt_lr0.1_43",
+  "best_test_acc": 78.68,
+  "final_test_acc": 78.68,
+  "final_train_acc": 73.35,
+  "params": 56927,
+  "total_time_s": 328.4,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 8.0647,
+      "train_acc": 43.91,
+      "test_loss": 1.0401,
+      "test_acc": 68.33,
+      "time_s": 111.4,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 7.3378,
+      "train_acc": 68.15,
+      "test_loss": 0.7712,
+      "test_acc": 76.36,
+      "time_s": 110.4,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 7.2103,
+      "train_acc": 73.35,
+      "test_loss": 0.6846,
+      "test_acc": 78.68,
+      "time_s": 106.6,
+      "skipped_batches": 0
+    }
+  ]
+}

@@ -56,11 +56,13 @@ class MNISTWithCHMM(nn.Module):
         dropout: Dropout probability
         quantization_type: Quantization strategy ('dynamic', 'fixed', 'vqvae', 'soft')
         n_observations: Number of discrete observations (bins)
+        parameterization: CHMM transition parameterization, 'sqrt' or 'softmax'
         quantization_kwargs: Additional quantization-specific parameters
     """
 
     def __init__(self, n_states=81 * 9, n_actions=4, dropout=0.5,
-                 quantization_type='fixed', n_observations=9, **quantization_kwargs):
+                 quantization_type='fixed', n_observations=9,
+                 parameterization='sqrt', **quantization_kwargs):
         super().__init__()
 
         self.quantization_type = quantization_type
@@ -83,7 +85,8 @@ class MNISTWithCHMM(nn.Module):
 
         # CHMM layer (n_observations with n_states/n_observations clones each)
         self.chmm = TorchCHMM(n_states=n_states, n_actions=n_actions,
-                              n_observations=n_observations)
+                              n_observations=n_observations,
+                              parameterization=parameterization)
 
         # Classifier on CHMM posteriors
         self.fc1 = nn.Linear(n_states, 128)
@@ -236,11 +239,13 @@ class MNISTWithCHMMSensory(nn.Module):
         dropout: Dropout probability
         quantization_type: Quantization strategy ('dynamic', 'fixed', 'vqvae', 'soft')
         n_observations: Number of discrete observations (bins)
+        parameterization: CHMM transition parameterization, 'sqrt' or 'softmax'
         quantization_kwargs: Additional quantization-specific parameters
     """
 
     def __init__(self, n_states=81 * 3, dropout=0.5,
-                 quantization_type='fixed', n_observations=9, **quantization_kwargs):
+                 quantization_type='fixed', n_observations=9,
+                 parameterization='sqrt', **quantization_kwargs):
         super().__init__()
 
         self.quantization_type = quantization_type
@@ -263,7 +268,8 @@ class MNISTWithCHMMSensory(nn.Module):
 
         # Sensory-only CHMM (no actions)
         self.chmm = TorchCHMMSensory(n_states=n_states,
-                                     n_observations=n_observations)
+                                     n_observations=n_observations,
+                                     parameterization=parameterization)
 
         # Classifier on CHMM posteriors (same as MNISTWithCHMM)
         self.fc1 = nn.Linear(n_states, 128)
@@ -339,10 +345,12 @@ class MNISTWithCHMMSoft(nn.Module):
         n_states: Total CHMM hidden states
         n_actions: Number of actions for CHMM transitions
         n_observations: Number of observation categories
+        parameterization: CHMM transition parameterization, 'sqrt' or 'softmax'
         dropout: Dropout probability
     """
 
-    def __init__(self, n_states=81, n_actions=4, n_observations=9, dropout=0.5):
+    def __init__(self, n_states=81, n_actions=4, n_observations=9, dropout=0.5,
+                 parameterization='sqrt'):
         super().__init__()
 
         self.n_observations = n_observations
@@ -359,7 +367,8 @@ class MNISTWithCHMMSoft(nn.Module):
 
         # CHMM (uses forward_soft for gradient flow)
         self.chmm = TorchCHMM(n_states=n_states, n_actions=n_actions,
-                              n_observations=n_observations)
+                              n_observations=n_observations,
+                              parameterization=parameterization)
 
         # Classifier on full-state posteriors
         self.fc1 = nn.Linear(n_states, 128)

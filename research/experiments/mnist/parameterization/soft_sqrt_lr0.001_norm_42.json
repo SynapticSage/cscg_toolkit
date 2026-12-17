@@ -1,0 +1,37 @@
+{
+  "name": "soft_sqrt_lr0.001_norm_42",
+  "best_test_acc": 11.35,
+  "final_test_acc": 11.35,
+  "final_train_acc": 10.72,
+  "params": 57512,
+  "total_time_s": 98.8,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 9.7514,
+      "train_acc": 10.22,
+      "test_loss": 2.3026,
+      "test_acc": 11.35,
+      "time_s": 33.1,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 4.8063,
+      "train_acc": 10.88,
+      "test_loss": 2.3014,
+      "test_acc": 11.35,
+      "time_s": 32.9,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 2.8513,
+      "train_acc": 10.72,
+      "test_loss": 2.3021,
+      "test_acc": 11.35,
+      "time_s": 32.7,
+      "skipped_batches": 0
+    }
+  ]
+}

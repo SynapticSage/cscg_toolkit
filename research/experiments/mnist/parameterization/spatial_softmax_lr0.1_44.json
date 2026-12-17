@@ -1,0 +1,37 @@
+{
+  "name": "spatial_softmax_lr0.1_44",
+  "best_test_acc": 72.58,
+  "final_test_acc": 72.58,
+  "final_train_acc": 65.58,
+  "params": 56927,
+  "total_time_s": 459.6,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 9.0938,
+      "train_acc": 35.31,
+      "test_loss": 1.3033,
+      "test_acc": 58.94,
+      "time_s": 114.7,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 7.9667,
+      "train_acc": 58.66,
+      "test_loss": 0.9903,
+      "test_acc": 68.7,
+      "time_s": 136.7,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 7.771,
+      "train_acc": 65.58,
+      "test_loss": 0.8642,
+      "test_acc": 72.58,
+      "time_s": 208.2,
+      "skipped_batches": 0
+    }
+  ]
+}

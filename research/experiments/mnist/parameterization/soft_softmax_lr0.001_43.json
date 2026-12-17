@@ -1,0 +1,37 @@
+{
+  "name": "soft_softmax_lr0.001_43",
+  "best_test_acc": 10.1,
+  "final_test_acc": 10.1,
+  "final_train_acc": 9.78,
+  "params": 57512,
+  "total_time_s": 106.2,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": -152.9931,
+      "train_acc": 10.31,
+      "test_loss": 2.3033,
+      "test_acc": 10.1,
+      "time_s": 37.2,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 2,
+      "train_loss": -1306.3597,
+      "train_acc": 10.53,
+      "test_loss": 2.3033,
+      "test_acc": 10.1,
+      "time_s": 33.9,
+      "skipped_batches": 0
+    },
+    {
+      "epoch": 3,
+      "train_loss": -4633.1569,
+      "train_acc": 9.78,
+      "test_loss": 2.3032,
+      "test_acc": 10.1,
+      "time_s": 35.1,
+      "skipped_batches": 0
+    }
+  ]
+}

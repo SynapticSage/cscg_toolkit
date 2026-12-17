@@ -1,0 +1,542 @@
+{
+  "ego_room": {
+    "true_model_bits": 0.0012643856189774724,
+    "em": [
+      {
+        "recovered": 0.8779342723004695,
+        "exact": false,
+        "label_purity": 0.8422,
+        "active_clones": 71,
+        "states_found": 69,
+        "true_states": 80,
+        "excess_bits": 0.07017227226821351,
+        "lr": null,
+        "seconds": 1266.827555179596
+      },
+      {
+        "recovered": 0.8284313725490197,
+        "exact": false,
+        "label_purity": 0.7898,
+        "active_clones": 68,
+        "states_found": 64,
+        "true_states": 80,
+        "excess_bits": 0.09227011983094913,
+        "lr": null,
+        "seconds": 1258.682241678238
+      },
+      {
+        "recovered": 0.8378378378378378,
+        "exact": false,
+        "label_purity": 0.767,
+        "active_clones": 74,
+        "states_found": 68,
+        "true_states": 80,
+        "excess_bits": 0.07325150916276647,
+        "lr": null,
+        "seconds": 1249.6650931835175
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.8053097345132744,
+        "exact": false,
+        "label_purity": 0.7698,
+        "active_clones": 113,
+        "states_found": 69,
+        "true_states": 80,
+        "excess_bits": 0.07443731103284681,
+        "lr": 0.3,
+        "seconds": 231.06130623817444
+      },
+      {
+        "recovered": 0.8411214953271028,
+        "exact": false,
+        "label_purity": 0.8436,
+        "active_clones": 107,
+        "states_found": 70,
+        "true_states": 80,
+        "excess_bits": 0.06734456760074044,
+        "lr": 0.3,
+        "seconds": 243.29110097885132
+      },
+      {
+        "recovered": 0.8745874587458746,
+        "exact": false,
+        "label_purity": 0.8238,
+        "active_clones": 101,
+        "states_found": 72,
+        "true_states": 80,
+        "excess_bits": 0.06518612256399446,
+        "lr": 0.3,
+        "seconds": 243.80699491500854
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 0.9986449864498645,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 246,
+        "states_found": 80,
+        "true_states": 80,
+        "excess_bits": 0.00724344488549557,
+        "lr": 1.0,
+        "seconds": 273.1130151748657
+      },
+      {
+        "recovered": 0.99734395750332,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 251,
+        "states_found": 80,
+        "true_states": 80,
+        "excess_bits": 3.410159835470078e-05,
+        "lr": 1.0,
+        "seconds": 124.19060182571411
+      },
+      {
+        "recovered": 0.9841269841269841,
+        "exact": false,
+        "label_purity": 0.9676,
+        "active_clones": 252,
+        "states_found": 79,
+        "true_states": 80,
+        "excess_bits": 0.013880852605790896,
+        "lr": 1.0,
+        "seconds": 90.58195209503174
+      }
+    ]
+  },
+  "cue_maze_2": {
+    "true_model_bits": 0.20063398500028848,
+    "em": [
+      {
+        "recovered": 0.9285714285714286,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 14,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.002525359652536391,
+        "lr": null,
+        "seconds": 297.3769199848175
+      },
+      {
+        "recovered": 0.8888888888888888,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 18,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.0024524574110590114,
+        "lr": null,
+        "seconds": 296.3310241699219
+      },
+      {
+        "recovered": 0.8235294117647058,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 17,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.0027204224719347414,
+        "lr": null,
+        "seconds": 297.55290699005127
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.8125,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 16,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.00021065935810340997,
+        "lr": 1.0,
+        "seconds": 86.22875499725342
+      },
+      {
+        "recovered": 1.0,
+        "exact": true,
+        "label_purity": 1.0,
+        "active_clones": 19,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.00034566274240657724,
+        "lr": 1.0,
+        "seconds": 64.03654098510742
+      },
+      {
+        "recovered": 0.9583333333333334,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 24,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.0009449894507717604,
+        "lr": 1.0,
+        "seconds": 64.42933773994446
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 0.7647058823529411,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 17,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.00018326663233972362,
+        "lr": 0.1,
+        "seconds": 89.31889486312866
+      },
+      {
+        "recovered": 0.8461538461538461,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 13,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.0002299096796438138,
+        "lr": 0.1,
+        "seconds": 63.83228802680969
+      },
+      {
+        "recovered": 0.9166666666666666,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 12,
+        "states_found": 9,
+        "true_states": 9,
+        "excess_bits": 0.0004707972426295226,
+        "lr": 0.1,
+        "seconds": 63.74521803855896
+      }
+    ]
+  },
+  "cue_maze_4": {
+    "true_model_bits": 0.14354008794362821,
+    "em": [
+      {
+        "recovered": 0.7647058823529411,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 17,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 0.0022396299389298713,
+        "lr": null,
+        "seconds": 419.7326011657715
+      },
+      {
+        "recovered": 1.0,
+        "exact": true,
+        "label_purity": 1.0,
+        "active_clones": 18,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 0.002962779384038272,
+        "lr": null,
+        "seconds": 418.81085681915283
+      },
+      {
+        "recovered": 0.8947368421052632,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 19,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 0.0028661424681317993,
+        "lr": null,
+        "seconds": 418.7544331550598
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.8333333333333334,
+        "exact": false,
+        "label_purity": 0.759,
+        "active_clones": 18,
+        "states_found": 10,
+        "true_states": 13,
+        "excess_bits": 0.14211348395911427,
+        "lr": 3.0,
+        "seconds": 69.29012107849121
+      },
+      {
+        "recovered": 1.0,
+        "exact": true,
+        "label_purity": 1.0,
+        "active_clones": 14,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": -6.529355387113744e-06,
+        "lr": 3.0,
+        "seconds": 63.748554944992065
+      },
+      {
+        "recovered": 0.7647058823529411,
+        "exact": false,
+        "label_purity": 0.7632,
+        "active_clones": 17,
+        "states_found": 10,
+        "true_states": 13,
+        "excess_bits": 0.14312789223280098,
+        "lr": 3.0,
+        "seconds": 63.90732216835022
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 0.9444444444444444,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 18,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 4.5581503009373137e-05,
+        "lr": 0.6,
+        "seconds": 79.54154300689697
+      },
+      {
+        "recovered": 0.8421052631578947,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 19,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 0.00033389487973717324,
+        "lr": 0.6,
+        "seconds": 63.82279896736145
+      },
+      {
+        "recovered": 0.8888888888888888,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 18,
+        "states_found": 13,
+        "true_states": 13,
+        "excess_bits": 0.0007161578738611174,
+        "lr": 0.6,
+        "seconds": 63.966557025909424
+      }
+    ]
+  },
+  "cue_maze_6": {
+    "true_model_bits": 0.11181749256825005,
+    "em": [
+      {
+        "recovered": 0.8666666666666667,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 15,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11302432090422895,
+        "lr": null,
+        "seconds": 745.3595309257507
+      },
+      {
+        "recovered": 0.8823529411764706,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 17,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11354781599149277,
+        "lr": null,
+        "seconds": 746.8213455677032
+      },
+      {
+        "recovered": 0.8571428571428571,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 14,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11370015772545272,
+        "lr": null,
+        "seconds": 749.7477610111237
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.9090909090909091,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 22,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11102663771137572,
+        "lr": 3.0,
+        "seconds": 62.813358783721924
+      },
+      {
+        "recovered": 0.8823529411764706,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 17,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11105710557166404,
+        "lr": 3.0,
+        "seconds": 56.4428448677063
+      },
+      {
+        "recovered": 0.8947368421052632,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 19,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11192500640650574,
+        "lr": 3.0,
+        "seconds": 56.433940172195435
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 0.8,
+        "exact": false,
+        "label_purity": 1.0,
+        "active_clones": 20,
+        "states_found": 17,
+        "true_states": 17,
+        "excess_bits": 0.0003150225745040952,
+        "lr": 0.3,
+        "seconds": 63.32673406600952
+      },
+      {
+        "recovered": 0.7777777777777778,
+        "exact": false,
+        "label_purity": 0.6832,
+        "active_clones": 18,
+        "states_found": 11,
+        "true_states": 17,
+        "excess_bits": 0.11122770153054967,
+        "lr": 0.3,
+        "seconds": 56.90563416481018
+      },
+      {
+        "recovered": 0.7142857142857143,
+        "exact": false,
+        "label_purity": 0.8416,
+        "active_clones": 21,
+        "states_found": 14,
+        "true_states": 17,
+        "excess_bits": 0.1115207294296113,
+        "lr": 0.3,
+        "seconds": 56.6397659778595
+      }
+    ]
+  },
+  "cue_maze_8": {
+    "true_model_bits": 0.09167846348455576,
+    "em": [
+      {
+        "recovered": 0.9375,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 16,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09250046443932926,
+        "lr": null,
+        "seconds": 892.1289792060852
+      },
+      {
+        "recovered": 0.8235294117647058,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 17,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09301018006642482,
+        "lr": null,
+        "seconds": 888.2959558963776
+      },
+      {
+        "recovered": 0.8125,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 16,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09326135855927405,
+        "lr": null,
+        "seconds": 889.2317183017731
+      }
+    ],
+    "softmax": [
+      {
+        "recovered": 0.85,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 20,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.0906772450077863,
+        "lr": 3.0,
+        "seconds": 68.34886693954468
+      },
+      {
+        "recovered": 0.85,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 20,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09108686174182483,
+        "lr": 3.0,
+        "seconds": 86.83045506477356
+      },
+      {
+        "recovered": 0.8421052631578947,
+        "exact": false,
+        "label_purity": 0.5164,
+        "active_clones": 19,
+        "states_found": 10,
+        "true_states": 21,
+        "excess_bits": 0.27306744548455586,
+        "lr": 3.0,
+        "seconds": 87.50591897964478
+      }
+    ],
+    "sqrt": [
+      {
+        "recovered": 0.9333333333333333,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 15,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09053483528906854,
+        "lr": 0.3,
+        "seconds": 76.99760270118713
+      },
+      {
+        "recovered": 0.875,
+        "exact": false,
+        "label_purity": 0.6628,
+        "active_clones": 16,
+        "states_found": 13,
+        "true_states": 21,
+        "excess_bits": 0.09101193330227571,
+        "lr": 0.3,
+        "seconds": 87.89635896682739
+      },
+      {
+        "recovered": 0.85,
+        "exact": false,
+        "label_purity": 0.6984,
+        "active_clones": 20,
+        "states_found": 15,
+        "true_states": 21,
+        "excess_bits": 0.09120401536127677,
+        "lr": 0.3,
+        "seconds": 91.96510720252991
+      }
+    ]
+  }
+}
