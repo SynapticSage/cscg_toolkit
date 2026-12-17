@@ -7,6 +7,7 @@ torchvision>=0.15.0
 
 # Logging and monitoring
 tensorboard>=2.12.0
+mlflow>=3.0  # experiment tracking, see research/tracking.py
 tqdm>=4.65.0
 
 # Configuration
