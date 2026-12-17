@@ -4,12 +4,23 @@ PyTorch integration via custom autograd function.
 Enables using JAX CHMM modules within PyTorch neural networks with full gradient flow.
 
 Uses constrained parameterization to maintain probability constraints:
-- Transition matrices parameterized as softmax(log_T_logits, dim=-2)
 - T[a, dest, source] = P(dest|source, a); each source column sums to 1
+- Pi_x (initial distribution) is parameterized the same way as T
+- parameterization="softmax": T = softmax(log_T_logits, dim=-2)
+- parameterization="sqrt" (default): T = u**2 / ||u||**2 per column, u = T_sqrt kept
+  on the sphere ||u|| = 2 ("square-root coordinates"). Plain gradient steps
+  on u follow the natural gradient, so small-but-correct transitions grow
+  under latent credit (aliasing), where softmax stalls. Method from:
+  Lázaro-Gredilla, Miconi, Zheng, Sun & George (2026), "Latent Credit
+  Assignment: Gradient Descent on the Sphere Learns Plannable Cognitive
+  Maps under Strong Aliasing", Astera Institute. https://thestacks.org/
+  publications/gradient-descent-on-the-sphere-learns-cognitive-maps-under-strong-aliasing-01m88e4b9eg2g6mvyj5n4b22vr
 
 Created: 2025-11-03
 Modified: 2025-11-17
 """
+
+from functools import partial
 
 import torch
 import torch.nn as nn
@@ -19,7 +30,71 @@ import numpy as np
 
 from .core import CHMM, init_chmm, forward_backward, forward_backward_soft
 from .message_passing import viterbi
-from .batching import forward_batch, forward_backward_batch, forward_backward_soft_batch
+from .batching import forward_batch, forward_backward_soft_batch, _forward_backward_single
+
+
+_SPHERE_RADIUS = 2.0  # radius at which ||u|| maps isometrically to Fisher-Rao
+
+
+class _SimplexParams:
+    """Free parameters of T and Pi_x, and the map from them to probabilities.
+
+    Both are constrained the same way; each column (dim=-2) is one distribution
+    (dest given source for T, the single column of initial states for Pi_x).
+
+    "sqrt" follows Lázaro-Gredilla et al. (2026), Eq. 1 and Sec. 5: each
+    column is u**2 / ||u||**2, and u is rescaled to ||u|| = 2 before every
+    use, which is equivalent to their rescale-after-every-step because the
+    map ignores ||u||. Rescaling keeps the step size fixed; without it the
+    effective learning rate drifts as ||u|| grows.
+    """
+
+    def _init_params(self, T: torch.Tensor, Pi_x: torch.Tensor, parameterization: str):
+        if parameterization not in ("softmax", "sqrt"):
+            raise ValueError(
+                f"parameterization must be 'softmax' or 'sqrt', got {parameterization!r}"
+            )
+        self.parameterization = parameterization
+        if parameterization == "softmax":
+            self.log_T_logits = nn.Parameter(self._to_free(T))
+            self.log_Pi_logits = nn.Parameter(self._to_free(Pi_x[:, None]))
+        else:
+            self.T_sqrt = nn.Parameter(self._to_free(T))
+            self.Pi_sqrt = nn.Parameter(self._to_free(Pi_x[:, None]))
+
+    def _set_params(self, T: torch.Tensor, Pi_x: torch.Tensor):
+        softmax = self.parameterization == "softmax"
+        (self.log_T_logits if softmax else self.T_sqrt).data = self._to_free(T)
+        (self.log_Pi_logits if softmax else self.Pi_sqrt).data = self._to_free(Pi_x[:, None])
+
+    def _to_free(self, p: torch.Tensor) -> torch.Tensor:
+        # The 1e-10 floor keeps exact zeros trainable: in sqrt coordinates
+        # dL/du_k is proportional to u_k, so a zero coordinate never moves.
+        if self.parameterization == "softmax":
+            return torch.log(p + 1e-10)
+        u = torch.sqrt(p + 1e-10)
+        return _SPHERE_RADIUS * u / u.norm(dim=-2, keepdim=True)
+
+    def _to_probs(self, free: torch.Tensor) -> torch.Tensor:
+        if self.parameterization == "softmax":
+            return torch.softmax(free, dim=-2)
+        with torch.no_grad():
+            norm = free.norm(dim=-2, keepdim=True)
+            # Skip when already on the sphere: an in-place write would bump
+            # the version and break a backward through an earlier forward.
+            if not torch.allclose(norm, torch.full_like(norm, _SPHERE_RADIUS)):
+                free.mul_(_SPHERE_RADIUS / norm)
+        u2 = free * free
+        return u2 / u2.sum(dim=-2, keepdim=True)
+
+    def transition_matrix(self) -> torch.Tensor:
+        """Current T as probabilities (differentiable w.r.t. the free parameters)."""
+        return self._to_probs(self.log_T_logits if self.parameterization == "softmax" else self.T_sqrt)
+
+    @property
+    def Pi_x(self) -> torch.Tensor:
+        """Current initial distribution [n_states] (differentiable)."""
+        return self._to_probs(self.log_Pi_logits if self.parameterization == "softmax" else self.Pi_sqrt)[:, 0]
 
 
 class JAXFunction(torch.autograd.Function):
@@ -108,6 +183,22 @@ class JAXFunction(torch.autograd.Function):
         return grad_T, grad_Pi_x, None, None, None
 
 
+@partial(jax.jit, static_argnums=0)
+def _batch_forward_backward(n_clones, T, Pi_x, observations, actions):
+    """Jitted: re-tracing on every call used to cost far more than the computation."""
+    return jax.vmap(
+        lambda o, a: _forward_backward_single(T, Pi_x, np.array(n_clones), o, a)
+    )(observations, actions)
+
+
+@partial(jax.jit, static_argnums=0)
+def _batch_forward_backward_vjp(n_clones, T, Pi_x, observations, actions, cotangents):
+    _, vjp_fn = jax.vjp(
+        lambda T, Pi_x: _batch_forward_backward(n_clones, T, Pi_x, observations, actions), T, Pi_x
+    )
+    return vjp_fn(cotangents)
+
+
 class JAXFunctionBatch(torch.autograd.Function):
     """Custom PyTorch autograd function for batched JAX computation.
 
@@ -133,24 +224,13 @@ class JAXFunctionBatch(torch.autograd.Function):
         T_jax = jnp.array(T_torch.detach().cpu().numpy())
         Pi_x_jax = jnp.array(Pi_x_torch.detach().cpu().numpy())
 
-        # Create CHMM with current parameters
-        chmm_current = chmm._replace(T=T_jax, Pi_x=Pi_x_jax)
-
-        # Define function for JAX to differentiate
-        def jax_fn(T, Pi_x):
-            chmm_temp = chmm._replace(T=T, Pi_x=Pi_x)
-            log_liks, posteriors = forward_backward_batch(
-                chmm_temp,
-                observations_jax,
-                actions_jax
-            )
-            return log_liks, posteriors
-
-        # Compute forward pass and gradients
-        (log_liks, posteriors), vjp_fn = jax.vjp(jax_fn, T_jax, Pi_x_jax)
+        # n_clones is hashable here so jit can treat it as static (it sets shapes)
+        ctx.jax_args = (
+            tuple(np.asarray(chmm.n_clones).tolist()), T_jax, Pi_x_jax, observations_jax, actions_jax
+        )
+        log_liks, posteriors = _batch_forward_backward(*ctx.jax_args)
 
         # Save for backward
-        ctx.vjp_fn = vjp_fn
         ctx.save_for_backward(T_torch, Pi_x_torch)
 
         # Convert results to PyTorch
@@ -184,7 +264,7 @@ class JAXFunctionBatch(torch.autograd.Function):
         grad_output = (grad_log_liks_jax, grad_posteriors_jax)
 
         # Compute gradients via VJP
-        grad_T_jax, grad_Pi_x_jax = ctx.vjp_fn(grad_output)
+        grad_T_jax, grad_Pi_x_jax = _batch_forward_backward_vjp(*ctx.jax_args, grad_output)
 
         # Convert back to PyTorch
         grad_T = torch.from_numpy(np.array(grad_T_jax)).float() if T_torch.requires_grad else None
@@ -263,6 +343,22 @@ class JAXFunctionSoft(torch.autograd.Function):
         return grad_T, grad_Pi_x, grad_w, None, None
 
 
+@partial(jax.jit, static_argnums=0)
+def _soft_batch_forward_backward(n_clones, T, Pi_x, log_obs_weights, actions):
+    """Jitted for the same reason as _batch_forward_backward."""
+    chmm = CHMM(n_clones=np.array(n_clones), T=T, Pi_x=Pi_x, C=None, Pi_a=None, pseudocount=None)
+    return forward_backward_soft_batch(chmm, log_obs_weights, actions)
+
+
+@partial(jax.jit, static_argnums=0)
+def _soft_batch_forward_backward_vjp(n_clones, T, Pi_x, log_obs_weights, actions, cotangents):
+    _, vjp_fn = jax.vjp(
+        lambda T, Pi_x, log_w: _soft_batch_forward_backward(n_clones, T, Pi_x, log_w, actions),
+        T, Pi_x, log_obs_weights,
+    )
+    return vjp_fn(cotangents)
+
+
 class JAXFunctionSoftBatch(torch.autograd.Function):
     """Batched soft-observation CHMM via vmap for PyTorch.
 
@@ -277,13 +373,11 @@ class JAXFunctionSoftBatch(torch.autograd.Function):
         Pi_x_jax = jnp.array(Pi_x_torch.detach().cpu().numpy())
         log_w_jax = jnp.array(log_obs_weights_torch.detach().cpu().numpy())
 
-        def jax_fn(T, Pi_x, log_w):
-            chmm_temp = chmm._replace(T=T, Pi_x=Pi_x)
-            return forward_backward_soft_batch(chmm_temp, log_w, actions_jax)
+        ctx.jax_args = (
+            tuple(np.asarray(chmm.n_clones).tolist()), T_jax, Pi_x_jax, log_w_jax, actions_jax
+        )
+        log_liks, posteriors = _soft_batch_forward_backward(*ctx.jax_args)
 
-        (log_liks, posteriors), vjp_fn = jax.vjp(jax_fn, T_jax, Pi_x_jax, log_w_jax)
-
-        ctx.vjp_fn = vjp_fn
         ctx.save_for_backward(T_torch, Pi_x_torch, log_obs_weights_torch)
 
         log_liks_torch = torch.from_numpy(np.array(log_liks)).float()
@@ -301,7 +395,8 @@ class JAXFunctionSoftBatch(torch.autograd.Function):
         """Backward: gradients to T, Pi_x, and log_obs_weights [B, T, n_obs]."""
         T_torch, Pi_x_torch, log_w_torch = ctx.saved_tensors
 
-        grad_T_jax, grad_Pi_x_jax, grad_w_jax = ctx.vjp_fn(
+        grad_T_jax, grad_Pi_x_jax, grad_w_jax = _soft_batch_forward_backward_vjp(
+            *ctx.jax_args,
             (jnp.array(grad_log_liks.cpu().numpy()),
              jnp.array(grad_posteriors.cpu().numpy()))
         )
@@ -313,7 +408,7 @@ class JAXFunctionSoftBatch(torch.autograd.Function):
         return grad_T, grad_Pi_x, grad_w, None, None
 
 
-class TorchCHMM(nn.Module):
+class TorchCHMM(_SimplexParams, nn.Module):
     """PyTorch wrapper for JAX CHMM.
 
     Enables using CHMM within PyTorch models with automatic gradient flow.
@@ -344,6 +439,8 @@ class TorchCHMM(nn.Module):
         n_observations: Number of observations (default: n_states // 3)
         pseudocount: Smoothing parameter
         seed: Random seed
+        parameterization: "sqrt" (default; square-root coordinates on the
+            sphere) or "softmax"; see module docstring
     """
 
     def __init__(
@@ -352,7 +449,8 @@ class TorchCHMM(nn.Module):
         n_actions: int,
         n_observations: int = None,
         pseudocount: float = 1e-10,
-        seed: int = 42
+        seed: int = 42,
+        parameterization: str = "sqrt",
     ):
         super().__init__()
 
@@ -371,17 +469,10 @@ class TorchCHMM(nn.Module):
             seed=seed
         )
 
-        # Register JAX parameters as PyTorch parameters
-        # Use log-space parameterization for T to maintain normalization constraints
-        # T[a, i, j] = P(j|i, a) must satisfy: sum_j T[a, i, j] = 1
-        # We parameterize as: T = softmax(log_T_logits, dim=-2)
-        # dim=-2 normalizes over dest (rows) so each source column sums to 1
+        # Register JAX parameters as constrained PyTorch parameters
         T_init = torch.from_numpy(np.array(self.chmm.T)).float()
-        # Convert to logits (inverse of softmax): log(T)
-        self.log_T_logits = nn.Parameter(torch.log(T_init + 1e-10))
-
-        # Pi_x can remain direct parameter (already normalized by init_chmm)
-        self.Pi_x = nn.Parameter(torch.from_numpy(np.array(self.chmm.Pi_x)).float())
+        Pi_x_init = torch.from_numpy(np.array(self.chmm.Pi_x)).float()
+        self._init_params(T_init, Pi_x_init, parameterization)
 
     def forward(
         self,
@@ -398,9 +489,7 @@ class TorchCHMM(nn.Module):
             log_likelihood: Log P(observations, actions)
             posteriors: Posterior state probabilities [varies] (compressed)
         """
-        # Convert logits to probabilities via softmax (ensures normalization)
-        # T[a, dest, source] = softmax(log_T_logits[a, :, source], dim=-2)
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         # Convert observations and actions to JAX arrays
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
@@ -444,7 +533,7 @@ class TorchCHMM(nn.Module):
                 f"{n_obs_expected}. Pass n_observations={n_obs} to TorchCHMM()."
             )
 
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         actions_jax = jnp.array(actions.detach().cpu().numpy(), dtype=jnp.int32)
 
@@ -482,7 +571,7 @@ class TorchCHMM(nn.Module):
             f"!= n_observations ({n_obs})"
         )
 
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         actions_jax = jnp.array(actions.detach().cpu().numpy(), dtype=jnp.int32)
 
@@ -537,8 +626,7 @@ class TorchCHMM(nn.Module):
         actions_jax = jnp.array(actions.cpu().numpy(), dtype=jnp.int32)
 
         # Get current parameters from PyTorch
-        # Compute T from logits via softmax
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
         T_jax = jnp.array(T.detach().cpu().numpy())
         Pi_x_jax = jnp.array(self.Pi_x.detach().cpu().numpy())
 
@@ -585,8 +673,7 @@ class TorchCHMM(nn.Module):
             # posteriors.shape: (3, 5, max_block_size)
             ```
         """
-        # Convert logits to probabilities via softmax
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         # Convert observations and actions to JAX arrays
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
@@ -612,28 +699,29 @@ class TorchCHMM(nn.Module):
             chmm: Trained JAX CHMM
         """
         self.chmm = chmm
-        # Convert T to logits (inverse of softmax)
-        T_new = torch.from_numpy(np.array(chmm.T)).float()
-        self.log_T_logits.data = torch.log(T_new + 1e-10)
-        self.Pi_x.data = torch.from_numpy(np.array(chmm.Pi_x)).float()
+        self._set_params(
+            torch.from_numpy(np.array(chmm.T)).float(),
+            torch.from_numpy(np.array(chmm.Pi_x)).float(),
+        )
 
 
-class TorchCHMMFromPretrained(nn.Module):
+class TorchCHMMFromPretrained(_SimplexParams, nn.Module):
     """Load a pretrained JAX CHMM into PyTorch.
 
     Args:
         chmm: Pretrained JAX CHMM
+        parameterization: "sqrt" (default) or "softmax" (see module docstring)
     """
 
-    def __init__(self, chmm: CHMM):
+    def __init__(self, chmm: CHMM, parameterization: str = "sqrt"):
         super().__init__()
 
         self.chmm = chmm
 
         # Register parameters with constrained parameterization
         T_init = torch.from_numpy(np.array(chmm.T)).float()
-        self.log_T_logits = nn.Parameter(torch.log(T_init + 1e-10))
-        self.Pi_x = nn.Parameter(torch.from_numpy(np.array(chmm.Pi_x)).float())
+        Pi_x_init = torch.from_numpy(np.array(chmm.Pi_x)).float()
+        self._init_params(T_init, Pi_x_init, parameterization)
 
     def forward(
         self,
@@ -641,8 +729,7 @@ class TorchCHMMFromPretrained(nn.Module):
         actions: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Forward pass."""
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
         actions_jax = jnp.array(actions.detach().cpu().numpy(), dtype=jnp.int32)
@@ -667,8 +754,7 @@ class TorchCHMMFromPretrained(nn.Module):
 
         See TorchCHMM.viterbi() for full documentation.
         """
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         obs_jax = jnp.array(observations.cpu().numpy(), dtype=jnp.int32)
         actions_jax = jnp.array(actions.cpu().numpy(), dtype=jnp.int32)
@@ -698,8 +784,7 @@ class TorchCHMMFromPretrained(nn.Module):
 
         See TorchCHMM.forward_batch() for full documentation.
         """
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
         actions_jax = jnp.array(actions.detach().cpu().numpy(), dtype=jnp.int32)
@@ -715,7 +800,7 @@ class TorchCHMMFromPretrained(nn.Module):
         return log_liks, posteriors
 
 
-class TorchCHMMSensory(nn.Module):
+class TorchCHMMSensory(_SimplexParams, nn.Module):
     """PyTorch wrapper for sensory-only CHMM (no action conditioning).
 
     For passive perception tasks where observations form a sequence but there's
@@ -742,6 +827,8 @@ class TorchCHMMSensory(nn.Module):
         n_observations: Number of observations (default: n_states // 3)
         pseudocount: Smoothing parameter
         seed: Random seed
+        parameterization: "sqrt" (default; square-root coordinates on the
+            sphere) or "softmax"; see module docstring
     """
 
     def __init__(
@@ -749,7 +836,8 @@ class TorchCHMMSensory(nn.Module):
         n_states: int,
         n_observations: int = None,
         pseudocount: float = 1e-10,
-        seed: int = 42
+        seed: int = 42,
+        parameterization: str = "sqrt",
     ):
         super().__init__()
 
@@ -775,8 +863,8 @@ class TorchCHMMSensory(nn.Module):
 
         # Register as PyTorch parameters with constrained parameterization
         T_init = torch.from_numpy(np.array(T_sensory)).float()
-        self.log_T_logits = nn.Parameter(torch.log(T_init + 1e-10))
-        self.Pi_x = nn.Parameter(torch.from_numpy(np.array(self.chmm.Pi_x)).float())
+        Pi_x_init = torch.from_numpy(np.array(self.chmm.Pi_x)).float()
+        self._init_params(T_init, Pi_x_init, parameterization)
 
     def forward(
         self,
@@ -791,8 +879,7 @@ class TorchCHMMSensory(nn.Module):
             log_likelihood: Log P(observations)
             posteriors: Posterior state probabilities [varies] (compressed)
         """
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         # Convert observations to JAX
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
@@ -840,8 +927,7 @@ class TorchCHMMSensory(nn.Module):
                 print(f"Most likely path: {states}")
             ```
         """
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         obs_jax = jnp.array(observations.cpu().numpy(), dtype=jnp.int32)
 
@@ -892,8 +978,7 @@ class TorchCHMMSensory(nn.Module):
             # posteriors.shape: (3, 5, max_block_size)
             ```
         """
-        # Convert logits to probabilities
-        T = torch.softmax(self.log_T_logits, dim=-2)
+        T = self.transition_matrix()
 
         # Convert observations to JAX
         obs_jax = jnp.array(observations.detach().cpu().numpy(), dtype=jnp.int32)
@@ -927,7 +1012,7 @@ class TorchCHMMSensory(nn.Module):
         assert chmm.T.shape[0] == 1, "Sensory CHMM must have single action dimension"
 
         self.chmm = chmm
-        # Convert T to logits (inverse of softmax)
-        T_new = torch.from_numpy(np.array(chmm.T[0])).float()
-        self.log_T_logits.data = torch.log(T_new + 1e-10)
-        self.Pi_x.data = torch.from_numpy(np.array(chmm.Pi_x)).float()
+        self._set_params(
+            torch.from_numpy(np.array(chmm.T[0])).float(),
+            torch.from_numpy(np.array(chmm.Pi_x)).float(),
+        )

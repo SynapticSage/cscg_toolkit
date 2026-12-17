@@ -23,7 +23,7 @@ print("TESTING SOFTMAX PARAMETERIZATION FIX")
 print("="*80)
 
 # Create model
-model = MNISTWithCHMM(n_states=81, n_actions=4)
+model = MNISTWithCHMM(n_states=81, n_actions=4, parameterization="softmax")
 optimizer = optim.Adam(model.parameters(), lr=0.001)
 
 # Create dummy batches

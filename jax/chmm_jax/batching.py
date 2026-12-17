@@ -15,6 +15,7 @@ Modified: 2025-11-17 (fixed posteriors to return probability space)
 from typing import Tuple
 import jax
 import jax.numpy as jnp
+import numpy as np
 from jax import lax
 from jax.scipy.special import logsumexp
 
@@ -51,7 +52,7 @@ def forward_vmap(
     """
     # Compute state locations (clone boundaries)
     state_loc = jnp.concatenate([jnp.array([0]), jnp.cumsum(n_clones)])
-    max_block_size = jnp.max(n_clones).astype(jnp.int32)
+    max_block_size = int(np.max(n_clones))  # concrete: it sets array shapes under jit
     pad = max_block_size - 1
 
     # Convert to log-space, padded to prevent dynamic_slice index clamping
@@ -191,7 +192,7 @@ def backward_vmap(
     """
     # Compute state locations (clone boundaries)
     state_loc = jnp.concatenate([jnp.array([0]), jnp.cumsum(n_clones)])
-    max_block_size = jnp.max(n_clones).astype(jnp.int32)
+    max_block_size = int(np.max(n_clones))  # concrete: it sets array shapes under jit
     pad = max_block_size - 1
 
     # Convert to log-space, padded to prevent dynamic_slice index clamping
@@ -338,7 +339,7 @@ def _forward_backward_single(
     # For now, use a modified forward that stores messages
 
     state_loc = jnp.concatenate([jnp.array([0]), jnp.cumsum(n_clones)])
-    max_block_size = jnp.max(n_clones).astype(jnp.int32)
+    max_block_size = int(np.max(n_clones))  # concrete: it sets array shapes under jit
     pad = max_block_size - 1
 
     # Convert to log-space, padded to prevent dynamic_slice index clamping

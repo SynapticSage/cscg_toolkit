@@ -309,8 +309,8 @@ loss = -log_lik
 loss.backward()
 
 # Gradients flow to CHMM's learnable parameters (transition matrix, initial dist)
-assert chmm.log_T_logits.grad is not None, "Gradients should reach T"
-assert chmm.Pi_x.grad is not None, "Gradients should reach Pi_x"
+assert chmm.T_sqrt.grad is not None, "Gradients should reach T"
+assert chmm.Pi_sqrt.grad is not None, "Gradients should reach Pi_x"
 print("Gradient flow verified (CHMM parameters T, Pi_x)")
 
 # NOTE: Observations are discrete int64 indices -- they are NOT differentiable.

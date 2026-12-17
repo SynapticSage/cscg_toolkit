@@ -124,8 +124,8 @@ This repository contains multiple implementations with different strengths:
 | JAX core (message passing, EM) | **Stable** | Forward/backward/E-step tested against dense reference oracles |
 | Batched inference (vmap) | **Stable** | 10-50x speedup via `jax.vmap`, heterogeneous clones supported |
 | Soft-observation interface | **Stable** | `forward_backward_soft` + batched `forward_soft_batch` (27.8x vmap speedup); encoder gradients verified |
-| PyTorch bridge | **Stable** | `TorchCHMM` with `forward_soft_batch()` for end-to-end differentiable hybrid models |
-| Navigation experiments | **In progress** | George et al. 2021 severe aliasing; EM converges, 16.7% disambiguation |
+| PyTorch bridge | **Stable** | `TorchCHMM` with `forward_soft_batch()` for end-to-end differentiable hybrid models; transitions default to sphere coordinates (`parameterization="sqrt"`, Lázaro-Gredilla et al. 2026), `"softmax"` optional |
+| Navigation experiments | **In progress** | George et al. 2021 severe aliasing: EM gives each of the 48 cells its own clone, 100% disambiguation (280 clones, 10,000 steps, 500 iterations, one seed). The 16.7% reported earlier was a Viterbi backtrace bug, not a training failure |
 | Julia implementation | **Reference** | Original research implementation, all tests passing |
 | Python/Numba implementation | **Fast EM** | Fastest for pure discrete EM on CPU; no autodiff or neural integration |
 
@@ -136,7 +136,7 @@ This is a research project. Contributions are welcome!
 **Priority areas**:
 - [x] Soft-observation CHMM interface (`forward_backward_soft`, batched via vmap)
 - [x] PyTorch bridge with end-to-end encoder gradient flow
-- [ ] Navigation experiment: push disambiguation toward paper's 100% (currently 16.7%)
+- [x] Navigation experiment: reach the paper's 100% disambiguation with EM
 - [ ] Viterbi refinement for clone sharpening after EM
 - [ ] Sequential tasks (language modeling, sequential MNIST)
 - [ ] GPU benchmarks vs Numba CPU baseline
@@ -164,6 +164,11 @@ This implementation is based on the following research:
    - Explains dozen+ hippocampal phenomena with single mechanism: latent higher-order sequence learning
 - Kansky, K., et al. (2017). Schema networks: Zero-shot transfer with a generative causal model of intuitive physics. *arXiv:1706.04317*
 - Lázaro-Gredilla, M., et al. (2018). Beyond imitation: Zero-shot task transfer on robots by learning concepts as cognitive programs. *arXiv:1812.02788* (*Science Robotics*)
+
+### Methods Used in This Toolkit
+
+- Lázaro-Gredilla, M., Miconi, T., Zheng, A., Sun, W., & George, D. (2026). Latent Credit Assignment: Gradient Descent on the Sphere Learns Plannable Cognitive Maps under Strong Aliasing. *Astera Institute*. [thestacks.org](https://thestacks.org/publications/gradient-descent-on-the-sphere-learns-cognitive-maps-under-strong-aliasing-01m88e4b9eg2g6mvyj5n4b22vr)
+   - Source of the square-root ("sphere") coordinates behind `TorchCHMM`'s default `parameterization="sqrt"`: each column of T is `u**2 / ||u||**2` with `||u|| = 2`, which makes plain gradient steps natural-gradient steps and lets small, correct transitions grow under aliasing, where softmax stalls. Our implementation is independent of their released code.
 
 ### Technical Summaries
 

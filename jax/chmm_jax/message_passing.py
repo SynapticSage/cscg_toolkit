@@ -170,13 +170,10 @@ def forward(
 
     if store_messages:
         # Unpad log messages and flatten into single array
-        # Extract only the valid (unpadded) parts based on j_sizes
-        log_messages_unpadded = []
-        for t, j_size in enumerate(block_j_sizes.tolist()):
-            log_messages_unpadded.append(log_messages_rest[t, :j_size])
-
-        # Flatten log messages into single array (ragged array compressed into 1D)
-        log_alpha = jnp.concatenate([log_message_0] + log_messages_unpadded)
+        # Extract only the valid (unpadded) parts based on j_sizes. One masked index:
+        # slicing the JAX array once per timestep dominated the cost of an EM step.
+        valid = np.arange(max_block_size) < np.asarray(block_j_sizes)[:, None]
+        log_alpha = jnp.concatenate([log_message_0, log_messages_rest[valid]])
         return log_likelihoods, log_alpha
     else:
         return log_likelihoods, None
@@ -386,18 +383,9 @@ def backward(
     # Run scan with log-space messages
     _, log_messages_rest = lax.scan(scan_step, log_message_T_padded, inputs_bwd)
 
-    # Unpad and reverse log messages, then flatten
-    # Remember: block_i_sizes_bwd was reversed, so reverse it back for unpacking
-    i_sizes_forward = list(reversed(block_i_sizes_bwd.tolist()))
-
-    log_messages_unpadded = []
-    for t, i_size in enumerate(i_sizes_forward):
-        # log_messages_rest is in reversed order, so we index from the end
-        msg_idx = len(i_sizes_forward) - 1 - t
-        log_messages_unpadded.append(log_messages_rest[msg_idx, :i_size])
-
-    # Flatten log messages into single array (ragged array compressed into 1D)
-    log_beta = jnp.concatenate(log_messages_unpadded + [log_message_T])
+    # Both are in reversed time order: flip, then unpad and flatten (as in forward)
+    valid = np.arange(max_block_size) < np.asarray(block_i_sizes_bwd)[::-1, None]
+    log_beta = jnp.concatenate([log_messages_rest[::-1][valid], log_message_T])
 
     return log_beta
 
@@ -447,6 +435,9 @@ def viterbi(
     mess_loc_np = np.array(mess_loc)
 
     max_block_size = int(jnp.max(n_clones))
+
+    # Pad T to prevent dynamic_slice index clamping (as in forward/backward)
+    T = jnp.pad(T, ((0, 0), (0, max_block_size), (0, max_block_size)))
 
     # Build block info arrays
     block_actions = []
@@ -593,12 +584,12 @@ def viterbi(
             # Get best next state (clone-relative index at t+1)
             best_next_clone = code_prev[t_plus_1]
 
-            # Extract T column for best_next_clone with dynamic indexing
+            # P(best_next_clone | source) for each source clone: T[a, dest, source]
             T_col = lax.dynamic_slice(
                 T[a],
-                (i_start, j_start + best_next_clone),
-                (max_block_size, 1)
-            )[:, 0]
+                (j_start + best_next_clone, i_start),
+                (1, max_block_size)
+            )[0]
 
             # Compute belief: forward[t] * T[a, :, best_next_state]
             i_mask = jnp.arange(max_block_size) < i_size
@@ -695,7 +686,7 @@ def forward_soft(
         log_likelihoods: Per-timestep log normalizers [T_len]
         log_alpha: Forward messages [T_len, n_states] (log-normalized)
     """
-    n_states = int(jnp.sum(n_clones))
+    n_states = int(np.sum(n_clones))
     T_len = log_obs_weights.shape[0]
 
     # Expand obs weights to state-level emission weights [T, n_states]
@@ -768,7 +759,7 @@ def backward_soft(
     Returns:
         log_beta: Backward messages [T_len, n_states] (log-normalized)
     """
-    n_states = int(jnp.sum(n_clones))
+    n_states = int(np.sum(n_clones))
     T_len = log_obs_weights.shape[0]
 
     log_emission = _expand_obs_weights_to_states(log_obs_weights, n_clones)

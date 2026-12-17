@@ -48,8 +48,8 @@ def test_torch_chmm_viterbi_no_gradients():
     actions = torch.tensor([2, 2, 1, 3], dtype=torch.long)
 
     # Ensure CHMM parameters require gradients
-    assert chmm.log_T_logits.requires_grad
-    assert chmm.Pi_x.requires_grad
+    assert chmm.T_sqrt.requires_grad
+    assert chmm.Pi_sqrt.requires_grad
 
     # Run Viterbi
     states, log_prob = chmm.viterbi(observations, actions)
@@ -64,8 +64,8 @@ def test_torch_chmm_viterbi_no_gradients():
     try:
         log_prob_copy.backward()
         # If we get here, the gradient should be None for parameters
-        assert chmm.log_T_logits.grad is None
-        assert chmm.Pi_x.grad is None
+        assert chmm.T_sqrt.grad is None
+        assert chmm.Pi_sqrt.grad is None
     except RuntimeError:
         # This is also acceptable - Viterbi shouldn't support backprop
         pass
@@ -255,10 +255,10 @@ def test_torch_chmm_forward_batch_gradients():
     loss.backward()
 
     # Check gradients exist
-    assert chmm.log_T_logits.grad is not None
-    assert chmm.Pi_x.grad is not None
-    assert torch.all(torch.isfinite(chmm.log_T_logits.grad))
-    assert torch.all(torch.isfinite(chmm.Pi_x.grad))
+    assert chmm.T_sqrt.grad is not None
+    assert chmm.Pi_sqrt.grad is not None
+    assert torch.all(torch.isfinite(chmm.T_sqrt.grad))
+    assert torch.all(torch.isfinite(chmm.Pi_sqrt.grad))
 
 
 def test_torch_chmm_sensory_forward_batch():
@@ -348,8 +348,8 @@ def test_forward_soft_encoder_gradient_flow():
     assert torch.any(x.grad != 0), "Input gradients should be non-zero"
 
     # CHMM parameters should also have gradients
-    assert chmm.log_T_logits.grad is not None, "T should have gradients"
-    assert chmm.Pi_x.grad is not None, "Pi_x should have gradients"
+    assert chmm.T_sqrt.grad is not None, "T should have gradients"
+    assert chmm.Pi_sqrt.grad is not None, "Pi_x should have gradients"
 
     # Posteriors should be valid
     assert posteriors.shape == (5, 27)
@@ -359,7 +359,7 @@ def test_forward_soft_encoder_gradient_flow():
 def test_forward_soft_batch_encoder_gradient_flow():
     """Batched soft path: encoder -> forward_soft_batch -> loss -> all grads.
 
-    Asserts all three gradient paths: encoder, log_T_logits, Pi_x.
+    Asserts all three gradient paths: encoder, T_sqrt, Pi_x.
     """
     import torch.nn as nn
 
@@ -383,10 +383,10 @@ def test_forward_soft_batch_encoder_gradient_flow():
     assert torch.all(torch.isfinite(encoder.weight.grad)), "Encoder gradients should be finite"
 
     # CHMM parameter gradients
-    assert chmm.log_T_logits.grad is not None, "log_T_logits should have gradients"
-    assert torch.all(torch.isfinite(chmm.log_T_logits.grad)), "T gradients should be finite"
-    assert chmm.Pi_x.grad is not None, "Pi_x should have gradients"
-    assert torch.all(torch.isfinite(chmm.Pi_x.grad)), "Pi_x gradients should be finite"
+    assert chmm.T_sqrt.grad is not None, "T_sqrt should have gradients"
+    assert torch.all(torch.isfinite(chmm.T_sqrt.grad)), "T gradients should be finite"
+    assert chmm.Pi_sqrt.grad is not None, "Pi_x should have gradients"
+    assert torch.all(torch.isfinite(chmm.Pi_sqrt.grad)), "Pi_x gradients should be finite"
 
     # Input gradients
     assert x.grad is not None, "Input x should have gradients"
