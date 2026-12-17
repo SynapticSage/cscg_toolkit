@@ -1,0 +1,83 @@
+{
+  "chmm": {
+    "reader_parameters": 67153920,
+    "mover_parameters": 1052677,
+    "flops_per_patch": 2171152.0,
+    "train_reader_flops": 3246391296000,
+    "train_mover_flops": 74542334607360,
+    "flops_per_patch_greedy": 130477920.0,
+    "cpu_reader_minutes": 27.39162558728026,
+    "cpu_mover_minutes": 5.765857967255215,
+    "cpu_ms_per_image": 0.5397873852498378,
+    "mps_reader_minutes": 22.44944522719038,
+    "mps_mover_minutes": 6.4260516554995775,
+    "mps_ms_per_image": 0.588782145749974
+  },
+  "gru": {
+    "reader_parameters": 216074,
+    "mover_parameters": 69637,
+    "flops_per_patch": 563472.0,
+    "train_reader_flops": 65739423744000,
+    "train_mover_flops": 12392815656960,
+    "cpu_reader_minutes": 8.56220926189394,
+    "cpu_mover_minutes": 1.1317515929968067,
+    "cpu_ms_per_image": 0.09365702100058115,
+    "mps_reader_minutes": 12.027825625042396,
+    "mps_mover_minutes": 3.199107280502176,
+    "mps_ms_per_image": 0.3102425522502017
+  },
+  "dense": {
+    "reader_parameters": 203530,
+    "mover_parameters": 204805,
+    "flops_per_patch": 802832.0,
+    "train_reader_flops": 450324070400,
+    "train_mover_flops": 21262258667520,
+    "cpu_reader_minutes": 0.048215429678369524,
+    "cpu_mover_minutes": 0.887519531253929,
+    "cpu_ms_per_image": 0.05522920850035007,
+    "mps_reader_minutes": 0.059803405630039684,
+    "mps_mover_minutes": 3.120182063995344,
+    "mps_ms_per_image": 0.29813029174965777
+  },
+  "patch": {
+    "reader_parameters": 9226,
+    "mover_parameters": 10501,
+    "flops_per_patch": 37760.0,
+    "train_reader_flops": 721420288000,
+    "train_mover_flops": 1063098777600,
+    "cpu_reader_minutes": 0.6007413541597847,
+    "cpu_mover_minutes": 0.49291687575441756,
+    "cpu_ms_per_image": 0.031230270749802003,
+    "mps_reader_minutes": 1.2380543561550894,
+    "mps_mover_minutes": 2.162738999247267,
+    "mps_ms_per_image": 0.2850669375002326
+  },
+  "belief": {
+    "reader_parameters": 1051402,
+    "mover_parameters": 1052677,
+    "flops_per_patch": 4268304.0,
+    "train_reader_flops": 76380372992000,
+    "train_mover_flops": 111650852044800,
+    "train_chmm_first_flops": 3246391296000,
+    "cpu_reader_minutes": 5.923434205734566,
+    "cpu_mover_minutes": 6.164498342247498,
+    "cpu_ms_per_image": 0.5817076145003739,
+    "mps_reader_minutes": 8.178002214902259,
+    "mps_mover_minutes": 8.215237782002077,
+    "mps_ms_per_image": 0.6294536042496475
+  },
+  "patch_belief": {
+    "reader_parameters": 1057802,
+    "mover_parameters": 1059077,
+    "flops_per_patch": 4293504.0,
+    "train_reader_flops": 76831260672000,
+    "train_mover_flops": 112316173516800,
+    "train_chmm_first_flops": 3246391296000,
+    "cpu_reader_minutes": 6.069191328120572,
+    "cpu_mover_minutes": 6.2702149702454335,
+    "cpu_ms_per_image": 0.5895787707495401,
+    "mps_reader_minutes": 7.577656895207004,
+    "mps_mover_minutes": 8.152412906246354,
+    "mps_ms_per_image": 0.6151956874991811
+  }
+}

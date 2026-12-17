@@ -13,20 +13,23 @@ and the read action is its own table R = P(digit | state).
 
 Usage
     python finetune.py train sqrt handbuilt --lr 0.001
-    python finetune.py plot       # results/finetune.png, finetune_scores.json
 """
 
 import argparse
-import json
 import os
 import time
 
+import mlflow
 import numpy as np
 import torch
 
 import run_fovea as F
+import tracking
 from chmm_jax.pytorch_bridge import _SimplexParams
 
+STUDY = ("fine-tune", "Do CHMMs that already read digits keep doing so when trained? Each learner starts from a hand-built CHMM "
+         "(states = symbol, position, digit; trimmed to 256 per symbol, 5% random leak) or from random transitions at the same "
+         "size. If accuracy holds, the earlier failures came from the random start and size, not from the objective.")
 CLONES = 256     # per symbol; keeps 95% of the hand-built model's use, all of it would need 490
 LEAK = 0.05
 LONG = 96        # also test on walks this long: 32 random moves see only 66% of the ink, 96 see 93%
@@ -161,6 +164,8 @@ def train(args):
     def report(i):
         acc, bits = evaluate(probs, val, 9001, args.device)
         log.append((i, acc[31], bits))
+        # Steps are hundredths of a pass, as MLflow steps are whole numbers.
+        mlflow.log_metrics({"val_accuracy_32": float(acc[31]), "val_bits_per_patch": float(bits)}, step=round(100 * i))
         print(f"{tag} pass={i:g} val acc n=32 {acc[31]:.3f} bits/patch {bits:.3f} [{time.time() - t0:.0f}s]", flush=True)
 
     report(0)
@@ -192,6 +197,8 @@ def train(args):
     longer, _ = evaluate(probs, data["test"], 9002, args.device, LONG)
     np.savez_compressed(path(args.method, args.start), log=np.array(log), test=test, test_bits=bits, test_long=longer,
                         lr=args.lr or np.nan, **{k: p.cpu().numpy().astype(np.float16) for k, p in zip(("T", "R", "Pi"), probs)})
+    mlflow.log_metrics({"test_accuracy_32": float(test[31]), f"test_accuracy_{LONG}": float(longer[-1]), "test_bits_per_patch": float(bits)})
+    tracking.curve("test_accuracy_by_patch", longer)
     print(f"{tag} SAVED test n=32 {test[31]:.3f} n={LONG} {longer[-1]:.3f} bits/patch {bits:.3f} [{time.time() - t0:.0f}s]", flush=True)
 
 
@@ -205,14 +212,13 @@ def main():
     t.add_argument("--passes", type=int, default=5)
     t.add_argument("--device", default="mps")
     t.add_argument("--memory", type=float, default=0.4, help="share of GPU memory allowed on mps")
-    sub.add_parser("plot")
+    t.add_argument("--note", default="", help="why this run exists, kept in MLflow")
     args = ap.parse_args()
-    if args.cmd == "train":
-        if args.method != "em" and args.lr is None:
-            ap.error("softmax and sqrt need --lr")
+    if args.method != "em" and args.lr is None:
+        ap.error("softmax and sqrt need --lr")
+    with tracking.run(tracking.study(*F.ABOUT, *STUDY), f"{args.method} from {args.start}", args.note,
+                      vars(args) | {"clones": CLONES, "leak": LEAK}, [__file__, F.__file__]):
         train(args)
-    else:
-        plot()
 
 
 if __name__ == "__main__":

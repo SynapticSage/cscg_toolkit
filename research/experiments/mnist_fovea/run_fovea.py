@@ -33,6 +33,7 @@ import os
 import sys
 import time
 
+import mlflow
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -41,7 +42,15 @@ from torchvision import datasets
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "results")
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "jax"))
+sys.path.insert(0, os.path.join(HERE, "..", ".."))
+import tracking
 from chmm_jax.pytorch_bridge import TorchCHMM
+
+ABOUT = ("mnist-fovea", "Reading MNIST digits through a small moving window (fovea). A 5x5 patch, reduced to one of 16 symbols, "
+         "moves in 3-pixel steps over a 7x7 grid from the centre. Does a CHMM (hidden Markov model with actions) gather "
+         "evidence about the digit, and how does it compare with networks given the same patches?")
+STUDY = ("random-start", "CHMMs trained from random transitions by EM, softmax and sqrt (sphere) gradient descent, against dense "
+         "networks given the same walks. Walks of 1 to 32 random moves; the digit is the last symbol of each walk.")
 
 PATCH, STRIDE, FIRST, GRID = 5, 3, 3, 7   # patches start at pixels 3, 6, ..., 21
 PATCH_SYMBOLS, DIGITS = 16, 10
@@ -302,6 +311,7 @@ def train(args):
             with torch.no_grad():
                 val.append(accuracy(predict, data["val"], 9001))
             used.append(i)
+            mlflow.log_metrics({"val_accuracy_8": float(val[-1][7]), "val_accuracy_32": float(val[-1][31])}, step=i)
             print(f"{tag} pass={i} val acc n=8 {val[-1][7]:.3f} n=32 {val[-1][31]:.3f} [{time.time() - t0:.0f}s]", flush=True)
 
     with torch.no_grad():
@@ -310,6 +320,9 @@ def train(args):
     extra = {} if dense else {"T": T.cpu().numpy().astype(np.float16), "Pi": Pi.cpu().numpy()}
     np.savez_compressed(result_path(args.method, args.seed, lr, args.clones), val=np.array(val), passes=np.array(used), test=test,
                         lr=lr or np.nan, seconds=time.time() - t0, **extra)
+    mlflow.log_param("lr_used", lr)
+    mlflow.log_metric("test_accuracy_32", float(test[31]))
+    tracking.curve("test_accuracy_by_patch", test)
     print(f"{tag} SAVED test n=32 {test[31]:.3f} [{time.time() - t0:.0f}s]", flush=True)
 
 
@@ -395,6 +408,7 @@ def plot():
     with open(os.path.join(OUT, "scores.json"), "w") as f:
         json.dump(scores, f, indent=2)
     fig.savefig(os.path.join(OUT, "fovea.png"), dpi=140)
+    tracking.attach(tracking.study(*ABOUT, *STUDY), os.path.join(OUT, "fovea.png"), os.path.join(OUT, "scores.json"))
     print(json.dumps({k: v for k, v in scores.items() if k != "chosen_moves"}, indent=1))
 
 
@@ -475,11 +489,13 @@ def main():
     t.add_argument("--passes", type=int, default=10, help="passes over the 55,000 training images")
     t.add_argument("--batch", type=int, default=256)
     t.add_argument("--eval-every", type=int, default=1)
+    t.add_argument("--note", default="", help="why this run exists, kept in MLflow")
     sub.add_parser("plot")
     sub.add_parser("animate").add_argument("--patches", type=int, default=MAX_PATCHES)
     args = ap.parse_args()
     if args.cmd == "train":
-        train(args)
+        with tracking.run(tracking.study(*ABOUT, *STUDY), f"{args.method} seed {args.seed}", args.note, vars(args), [__file__]):
+            train(args)
     elif args.cmd == "animate":
         animate(args.patches)
     else:

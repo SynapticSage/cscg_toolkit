@@ -158,3 +158,24 @@ def test_mover_learns_where_the_digit_is(monkeypatch):
     with torch.no_grad():
         _, pos = movers.look(reader, grid, movers.learned_move(mover), 2, g)
     assert (pos[:, 1] == 5).float().mean() > 0.9
+
+
+def test_recurrent_and_belief_readers():
+    """The GRU and dense control nets see what they should, and training reaches their weights."""
+    g = torch.Generator().manual_seed(0)
+    grid, digit = torch.randint(0, 16, (8, 49), generator=g), torch.randint(0, 10, (8,), generator=g)
+    pixels = torch.rand(8, 49, 25, generator=g)
+    N = 16 * 3
+    chmm = movers.CHMMReader(finetune.random_like(torch.empty(4, N, N)), finetune.random_like(torch.empty(10, N)), torch.full((N,), 1 / N))
+    readers = {"gru": movers.GRUReader(), "patch": movers.ControlReader(None, True), "belief": movers.ControlReader(chmm, False),
+               "both": movers.ControlReader(chmm, True)}
+    assert [r.size for r in readers.values()] == [256, 25, N, N + 25]
+    for name, r in readers.items():
+        p, pos = movers.look(r, grid, movers.random_move, 6, torch.Generator().manual_seed(1), pixels, grad=True)
+        (-p[torch.arange(8), :, digit].log().mean()).backward()
+        assert all(w.grad is not None and w.grad.abs().sum() > 0 for w in r.net.parameters()), name
+        if name in ("patch", "both"):
+            assert torch.equal(r.features()[:, -25:], pixels[torch.arange(8), pos[:, -1]])
+        if name in ("belief", "both"):                              # only clones of the current symbol are active
+            active = (r.features()[:, :N].view(8, 16, 3) > 0).any(-1)
+            assert torch.equal(active.long().argmax(1), grid[torch.arange(8), pos[:, -1]]) and (active.sum(1) == 1).all()
