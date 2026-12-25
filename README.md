@@ -3,6 +3,10 @@
 
 **Action-augmented cloned HMMs for higher-order sequence learning and cognitive map formation**
 
+<p align="center"><img src="assets/cscg-map/cscg-map-teaser.gif" width="100%" alt="An agent walks a 6 by 8 room that uses only four colours; the model sees only colours and moves. During training its tangle of 280 clones untangles into a graph laid out like the room, and the clone it decodes moves in step with the agent."></p>
+
+*From a stream of colours and moves alone, the clone graph learns the map of the room. Real training snapshots (EM, then Viterbi refinement); frames between snapshots are interpolated. [How it was made](assets/cscg-map/).*
+
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Julia](https://img.shields.io/badge/julia-1.9+-blue.svg)](https://julialang.org)
 [![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://python.org)
