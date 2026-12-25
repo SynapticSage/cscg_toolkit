@@ -3,10 +3,6 @@
 
 **Action-augmented cloned HMMs for higher-order sequence learning and cognitive map formation**
 
-<p align="center"><img src="assets/cscg-map/cscg-map-teaser.gif" width="100%" alt="An agent walks a 6 by 8 room that uses only four colours; the model sees only colours and moves. During training its tangle of 280 clones untangles into a graph laid out like the room, and the clone it decodes moves in step with the agent."></p>
-
-*From a stream of colours and moves alone, the clone graph learns the map of the room. Real training snapshots (EM, then Viterbi refinement); frames between snapshots are interpolated. [How it was made](assets/cscg-map/).*
-
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Julia](https://img.shields.io/badge/julia-1.9+-blue.svg)](https://julialang.org)
 [![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://python.org)
@@ -18,6 +14,10 @@
 This repository implements **Clone-Structured Cognitive Graphs (CSCG)**, a probabilistic framework for learning cognitive maps from sequential observations and actions. CSCGs build on **Cloned Hidden Markov Models (CHMM)**, which are sparse HMMs where each hidden state emits a single observation deterministically, with multiple "clones" per observation enabling context-dependent representations based on sequential context. CSCGs extend cloned HMMs by augmenting transitions with actions, enabling spatial/temporal/relational learning and vicarious evaluation (planning without execution) through message-passing inference.
 
 Cognitive maps emerge naturally from latent higher-order sequence learning—organisms learn space by treating it as a sequence.
+
+<p align="center"><img src="assets/cscg-map/cscg-map-teaser.gif" width="75%" alt="An agent walks a 6 by 8 room that uses only four colours; the model sees only colours and moves. During training its tangle of 280 clones untangles into a graph laid out like the room, and the clone it decodes moves in step with the agent."></p>
+
+*From a stream of colours and moves alone, the clone graph learns the map of the room. Real training snapshots (EM, then Viterbi refinement); frames between snapshots are interpolated. [How it was made](assets/cscg-map/).*
 
 ---
 
