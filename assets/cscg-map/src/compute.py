@@ -1,91 +1,79 @@
-"""Train a CSCG on a random walk in an aliased room and save the states the clip draws.
+"""Train a clone graph (CSCG) on one random walk and save the snapshots the clip draws.
 
-Re-run: PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with numpy --with numba --with scipy \
-          --with tqdm --with networkx python compute.py <chmm_actions.py dir> <out.json>
-Uses the toolkit's numba reference (python/chmm_actions.py), unchanged.
+Re-run:
+  PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with numpy --with numba --with scipy --with tqdm \
+      compute.py <dir holding chmm_actions.py> <out states.npz>
+
+chmm_actions.py is the Python reference from vicariousinc/naturecomm_cscg (MIT, (c) 2021 Vicarious),
+kept git-ignored at cscg_toolkit/python/. It is imported unchanged; copy it anywhere and pass the folder.
+
+What is real here: every snapshot is the model's own transition counts and its own Viterbi
+decoding of the walk, after that many EM iterations. Nothing is tuned towards the answer:
+the room, walk length, clone count and pseudocount are the paper's / intro.py's settings,
+training stops by the package's own rule (log-likelihood stops improving), and one seed is used.
 """
-import json, sys
-import numpy as np, numba as nb, networkx as nx
+import sys
+
+import numba as nb
+import numpy as np
 
 sys.path.insert(0, sys.argv[1])
-from chmm_actions import CHMM, datagen_structured_obs_room
+from chmm_actions import CHMM, datagen_structured_obs_room  # noqa: E402
+
+OUT = sys.argv[2]
+# George et al. 2021, Fig. 2: a 6 x 8 room with only 4 distinct colours (severe aliasing).
+ROOM = np.array([
+    [1, 2, 3, 0, 3, 1, 1, 1],
+    [1, 1, 3, 2, 3, 2, 3, 1],
+    [1, 1, 2, 0, 1, 2, 1, 0],
+    [0, 2, 1, 1, 3, 0, 0, 2],
+    [3, 3, 1, 0, 1, 0, 3, 0],
+    [2, 1, 2, 3, 3, 3, 2, 0],
+])
+WALK_LEN, CLONES, PSEUDO, MAX_ITER = 10_000, 70, 2e-3, 1000
+SNAP_AT = [0, 2, 4, 6, 8, 10, 12, 14, 16, 19, 22, 26, 32, 40, 52, 64, 96, 128, 192, 256, 384, 512]
+SHOW_STEPS = 120      # decoded states kept for the start of the walk (what the clip plays)
+
 
 @nb.njit
-def _seed_numba(s):          # numba keeps its own generator (used for tie-breaking in decode)
-    np.random.seed(s)
+def seed_numba(s):
+    np.random.seed(s)  # numba keeps its own generator; backtrace's tie-break draws from it
 
-# The rectangular room from python/intro.ipynb: 48 cells, only 4 colours, so each colour repeats 10-16 times.
-ROOM = np.array([[1, 2, 3, 0, 3, 1, 1, 1], [1, 1, 3, 2, 3, 2, 3, 1], [1, 1, 2, 0, 1, 2, 1, 0],
-                 [0, 2, 1, 1, 3, 0, 0, 2], [3, 3, 1, 0, 1, 0, 3, 0], [2, 1, 2, 3, 3, 3, 2, 0]])
-STEPS, CLONES, ITERS = 10_000, 30, 200
-SNAPS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 33, 40, 50, 65, 80, 100, 130, 160, 200]
-WALK = 120      # training steps the clip shows the agent walking; each snapshot saves its decoding of them
-MIN_EDGE = 3    # display choice: an edge is drawn when the decoded path takes it >= 3 times
 
-a, x, rc = datagen_structured_obs_room(ROOM, length=STEPS, seed=42)
-_seed_numba(0)
-model = CHMM(n_clones=np.full(4, CLONES, np.int64), pseudocount=2e-3, x=x, a=a, seed=42)
+def decode(chmm, x, a):
+    seed_numba(0)
+    return chmm.decode(x, a)[1]
 
-def graph_of(states):
-    """Graph of the clones the decoded path uses, linked by the moves between them."""
-    pairs, counts = np.unique(np.stack([states[:-1], states[1:]], 1), axis=0, return_counts=True)
-    g = nx.Graph()
-    g.add_nodes_from(np.unique(states).tolist())
-    g.add_edges_from((int(i), int(j)) for (i, j), c in zip(pairs, counts) if c >= MIN_EDGE and i != j)
-    return g
 
-def align(pos, ref):
-    """Rotate, scale and shift pos onto ref (shared nodes), so the drawing does not spin between snapshots."""
-    common = [n for n in pos if n in ref]
-    P = np.array([pos[n] for n in common]); Q = np.array([ref[n] for n in common])
-    pm, qm = P.mean(0), Q.mean(0)
-    U, S, Vt = np.linalg.svd((P - pm).T @ (Q - qm))
-    R = U @ Vt
-    s = S.sum() / ((P - pm) ** 2).sum()
-    return {n: ((np.array(p) - pm) @ R * s + qm).tolist() for n, p in pos.items()}
+a, x, rc = datagen_structured_obs_room(ROOM, length=WALK_LEN, seed=42)
+a_new, x_new, rc_new = datagen_structured_obs_room(ROOM, length=400, seed=7)  # never trained on
+chmm = CHMM(n_clones=np.full(4, CLONES, dtype=np.int64), pseudocount=PSEUDO, x=x, a=a, seed=42)
 
-rng = np.random.default_rng(0)
-snaps, prev, done, bps = [], None, 0, []
-for it in SNAPS:
-    if it > done:
-        bps += model.learn_em_T(x, a, n_iter=it - done, term_early=False)
-        done = it
-    states = model.decode(x, a)[1]
-    g = graph_of(states)
-    # Layout from the graph alone (Kamada-Kawai), warm-started from the previous snapshot's drawing.
-    init = {}
-    for n in g.nodes:
-        if prev and n in prev:
-            init[n] = prev[n]
-        else:
-            nb_ = [prev[m] for m in g.neighbors(n) if prev and m in prev]
-            init[n] = ((np.mean(nb_, 0) if nb_ else 0) + rng.normal(0, 0.05 if nb_ else 0.3, 2)).tolist()
-    pos = {n: p.tolist() for n, p in nx.kamada_kawai_layout(g, pos=init).items()}
-    pos = align(pos, prev) if prev else pos
-    prev = pos
-    snaps.append({"iter": it, "nodes": sorted(g.nodes), "pos": {str(k): v for k, v in pos.items()},
-                  "edges": [list(e) for e in g.edges],
-                  "walk_states": states[:WALK].tolist(), "bps": float(bps[-1]) if bps else None})
-    print(f"iter {it:4d}: {g.number_of_nodes():3d} clones in use, {g.number_of_edges():4d} links")
+snaps = []
+def snapshot(it):
+    s = decode(chmm, x, a)
+    snaps.append(dict(it=it, bps=float(chmm.bps(x, a).mean()), C=chmm.C.sum(0).astype(np.float32), states=s))
+    print(f"iter {it:4d}: {len(np.unique(s))} clones in use, {snaps[-1]['bps']:.4f} bits/step", flush=True)
 
-# How the final clones line up with the room (ground truth, used for the report and caption only).
-final = model.decode(x, a)[1]
-cells_per_clone = {int(s): len({tuple(p) for p in rc[final == s]}) for s in np.unique(final)}
-clones_per_cell = {}
-for s, (r, c) in zip(final, rc):
-    clones_per_cell.setdefault((int(r), int(c)), set()).add(int(s))
-clone_cell = {int(s): [int(v) for v in np.bincount(rc[final == s][:, 0] * 8 + rc[final == s][:, 1]).argmax().__divmod__(8)]
-              for s in np.unique(final)}
+snapshot(0)
+conv, stop_it = [], MAX_ITER
+for it in range(1, MAX_ITER + 1):
+    conv += chmm.learn_em_T(x, a, n_iter=1, term_early=False)
+    if it in SNAP_AT:
+        snapshot(it)
+    if len(conv) > 1 and conv[-1] >= conv[-2]:   # the package's own early-stop rule (learn_em_T)
+        stop_it = it
+        break
+if snaps[-1]["it"] != stop_it:
+    snapshot(stop_it)
+print(f"EM stopped at iteration {stop_it} (likelihood stopped improving)")
 
-# Use: a fresh walk the model never trained on, decoded from its colours and moves alone.
-ta, tx, trc = datagen_structured_obs_room(ROOM, length=40, seed=7)
-tstates = model.decode(tx, ta)[1]
-hits = sum(clone_cell.get(int(s)) == [int(r), int(c)] for s, (r, c) in zip(tstates, trc))
-summary = {"clones_final": len(cells_per_clone), "cells": 48,
-           "clones_covering_2plus_cells": sum(v > 1 for v in cells_per_clone.values()),
-           "cells_with_2plus_clones": sum(len(v) > 1 for v in clones_per_cell.values()),
-           "test_steps": len(tstates), "test_steps_on_right_cell": int(hits), "final_bps": float(bps[-1])}
-print(summary)
-json.dump({"room": ROOM.tolist(), "train_x": x[:WALK].tolist(), "train_a": a[:WALK].tolist(), "train_rc": rc[:WALK].tolist(),
-           "snaps": snaps, "test_x": tx.tolist(), "test_a": ta.tolist(), "test_rc": trc.tolist(),
-           "test_states": tstates.tolist(), "clone_cell": {str(k): v for k, v in clone_cell.items()}, "summary": summary}, open(sys.argv[2], "w"))
+s_new = decode(chmm, x_new, a_new)
+np.savez_compressed(
+    OUT, room=ROOM, x=x[:SHOW_STEPS], a=a[:SHOW_STEPS], rc=rc[:SHOW_STEPS],
+    rc_full=rc, x_new=x_new, a_new=a_new, rc_new=rc_new, s_new=s_new,
+    it=np.array([d["it"] for d in snaps]), bps=np.array([d["bps"] for d in snaps]),
+    C=np.stack([d["C"] for d in snaps]), states=np.stack([d["states"] for d in snaps]),
+    n_clones=chmm.n_clones, stop_it=stop_it, conv=np.array(conv),
+)
+print("saved", OUT)

@@ -15,9 +15,9 @@ This repository implements **Clone-Structured Cognitive Graphs (CSCG)**, a proba
 
 Cognitive maps emerge naturally from latent higher-order sequence learning—organisms learn space by treating it as a sequence.
 
-<p align="center"><img src="assets/cscg-map/cscg-map-teaser.gif" width="75%" alt="An agent walks a 6 by 8 room that uses only four colours; the model sees only colours and moves. As the agent keeps walking, the model's tangle of 120 clones untangles into a graph laid out like the room, and its guess of where the agent is, a dot in the graph, goes from jumping around to moving in step with the agent."></p>
+<p align="center"><img src="assets/cscg-map/cscg-map.gif" width="75%" alt="An agent walks a 6 by 8 room tiled with only four colours; the model sees only the colours and moves. As training goes on, a disc of 279 clones sheds unused clones and links up, through a tangle and a rough grid, into a clean 6 by 8 grid of 48 clones laid out like the room. A ring marks the clone the model decodes for the current step; on a new walk it never trained on, the ring moves in step with the agent."></p>
 
-*From a stream of colours and moves alone, the clone graph learns the map of the room. Real training snapshots and the model's real decoding at each; frames between snapshots are interpolated. [How it was made](assets/cscg-map/).*
+*From a stream of colours and moves alone, the clone graph learns the map of the room: 48 clones for 48 places, and the right place on all 400 steps of a new walk. One run, one seed; real EM snapshots and the model's real decoding at each, with frames between snapshots interpolated. [Full-size video](assets/cscg-map/cscg-map.webm) · [How it was made](assets/cscg-map/).*
 
 ---
 
